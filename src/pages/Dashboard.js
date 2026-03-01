@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useAuth } from "../context/AuthContext";
@@ -9,6 +9,7 @@ import BlogForm from "../components/BlogForm";
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [blogs, setBlogs] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingBlog, setEditingBlog] = useState(null);
@@ -21,7 +22,7 @@ const Dashboard = () => {
   const fetchBlogs = async () => {
     try {
       const response = await axios.get(
-        `${process.env.REACT_APP_API_URL}/blogs/my-blogs`
+        `${process.env.REACT_APP_API_URL}/blogs`
       );
       setBlogs(response.data);
     } catch (error) {
@@ -69,7 +70,7 @@ const Dashboard = () => {
             >
               <span className="visually-hidden">Loading...</span>
             </div>
-            <p className="text-muted">Loading your blogs...</p>
+            <p className="text-muted">Loading explore feed...</p>
           </div>
         </div>
       </div>
@@ -85,29 +86,31 @@ const Dashboard = () => {
             <div>
               <h2 className="mb-1 fw-bold text-dark">
                 <i
-                  className="bi bi-journal-text me-2"
+                  className="bi bi-compass me-2"
                   style={{ color: "#6366f1" }}
                 ></i>
-                My Blogs
+                Explore Blogs
               </h2>
               <p className="text-muted mb-0 small">
-                Manage and organize your blog posts
+                Discover latest stories from our community
               </p>
             </div>
-            <button
-              className="btn text-white fw-semibold shadow-sm"
-              onClick={() => setShowForm(true)}
-              style={{
-                backgroundColor: "#6366f1",
-                borderRadius: "12px",
-                transition: "all 0.3s ease",
-              }}
-              onMouseOver={(e) => (e.target.style.backgroundColor = "#5855eb")}
-              onMouseOut={(e) => (e.target.style.backgroundColor = "#6366f1")}
-            >
-              <i className="bi bi-plus-circle me-2"></i>
-              New Blog
-            </button>
+            {user && (
+              <button
+                className="btn text-white fw-semibold shadow-sm"
+                onClick={() => setShowForm(true)}
+                style={{
+                  backgroundColor: "#6366f1",
+                  borderRadius: "12px",
+                  transition: "all 0.3s ease",
+                }}
+                onMouseOver={(e) => (e.target.style.backgroundColor = "#5855eb")}
+                onMouseOut={(e) => (e.target.style.backgroundColor = "#6366f1")}
+              >
+                <i className="bi bi-plus-circle me-2"></i>
+                New Blog
+              </button>
+            )}
           </div>
 
           {blogs.length === 0 ? (
@@ -119,29 +122,43 @@ const Dashboard = () => {
                 <div className="mb-4">
                   <i className="bi bi-journal-plus display-1 text-muted"></i>
                 </div>
-                <h4 className="text-dark mb-3">No blogs yet</h4>
+                <h4 className="text-dark mb-3">No blogs found</h4>
                 <p className="text-muted mb-4">
-                  Start sharing your thoughts with the world by creating your
-                  first blog post.
+                  Be the first one to share a story with our community!
                 </p>
-                <button
-                  className="btn text-white fw-semibold"
-                  onClick={() => setShowForm(true)}
-                  style={{
-                    backgroundColor: "#6366f1",
-                    borderRadius: "12px",
-                    transition: "all 0.3s ease",
-                  }}
-                  onMouseOver={(e) =>
-                    (e.target.style.backgroundColor = "#5855eb")
-                  }
-                  onMouseOut={(e) =>
-                    (e.target.style.backgroundColor = "#6366f1")
-                  }
-                >
-                  <i className="bi bi-plus-circle me-2"></i>
-                  Create Your First Blog
-                </button>
+                {user ? (
+                  <button
+                    className="btn text-white fw-semibold"
+                    onClick={() => setShowForm(true)}
+                    style={{
+                      backgroundColor: "#6366f1",
+                      borderRadius: "12px",
+                      transition: "all 0.3s ease",
+                    }}
+                    onMouseOver={(e) =>
+                      (e.target.style.backgroundColor = "#5855eb")
+                    }
+                    onMouseOut={(e) =>
+                      (e.target.style.backgroundColor = "#6366f1")
+                    }
+                  >
+                    <i className="bi bi-plus-circle me-2"></i>
+                    Create Your First Blog
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    className="btn text-white fw-semibold"
+                    style={{
+                      backgroundColor: "#6366f1",
+                      borderRadius: "12px",
+                      textDecoration: "none",
+                    }}
+                  >
+                    <i className="bi bi-box-arrow-in-right me-2"></i>
+                    Login to Create Blog
+                  </Link>
+                )}
               </div>
             </div>
           ) : (
@@ -196,6 +213,12 @@ const Dashboard = () => {
                         </th>
                         <th
                           scope="col"
+                          className="border-0 fw-semibold text-muted small"
+                        >
+                          AUTHOR
+                        </th>
+                        <th
+                          scope="col"
                           className="border-0 fw-semibold text-muted small text-center"
                         >
                           ACTIONS
@@ -204,7 +227,12 @@ const Dashboard = () => {
                     </thead>
                     <tbody>
                       {blogs.map((blog) => (
-                        <tr key={blog._id} className="align-middle">
+                        <tr
+                          key={blog._id}
+                          className="align-middle"
+                          style={{ cursor: "pointer" }}
+                          onClick={() => navigate(`/blog/${blog._id}`)}
+                        >
                           <td className="border-0 py-3">
                             <img
                               src={blog.image || "/placeholder.svg"}
@@ -238,38 +266,56 @@ const Dashboard = () => {
                               {new Date(blog.createdAt).toLocaleDateString()}
                             </small>
                           </td>
+                          <td className="border-0">
+                            <span className="badge bg-light text-dark fw-normal border">
+                              {blog.author?.email?.split("@")[0] || "Guest"}
+                            </span>
+                          </td>
                           <td className="border-0 text-center">
                             <div
                               className="btn-group btn-group-sm"
                               role="group"
+                              onClick={(e) => e.stopPropagation()}
                             >
                               <Link
                                 to={`/blog/${blog._id}`}
-                                className="btn btn-outline-secondary border-0"
+                                className={`btn btn-outline-secondary border-0 ${user?._id === blog.author?._id
+                                  ? ""
+                                  : "rounded-end"
+                                  }`}
                                 title="View Blog"
-                                style={{ borderRadius: "8px 0 0 8px" }}
+                                style={{
+                                  borderRadius:
+                                    user?._id === blog.author?._id
+                                      ? "8px 0 0 8px"
+                                      : "8px",
+                                }}
                               >
                                 <i className="bi bi-eye"></i>
                               </Link>
-                              <button
-                                className="btn border-0"
-                                onClick={() => handleEdit(blog)}
-                                title="Edit Blog"
-                                style={{
-                                  backgroundColor: "#fbbf24",
-                                  color: "white",
-                                }}
-                              >
-                                <i className="bi bi-pencil"></i>
-                              </button>
-                              <button
-                                className="btn btn-outline-danger border-0"
-                                onClick={() => handleDelete(blog._id)}
-                                title="Delete Blog"
-                                style={{ borderRadius: "0 8px 8px 0" }}
-                              >
-                                <i className="bi bi-trash"></i>
-                              </button>
+                              {user?._id === blog.author?._id && (
+                                <>
+                                  <button
+                                    className="btn border-0"
+                                    onClick={() => handleEdit(blog)}
+                                    title="Edit Blog"
+                                    style={{
+                                      backgroundColor: "#fbbf24",
+                                      color: "white",
+                                    }}
+                                  >
+                                    <i className="bi bi-pencil"></i>
+                                  </button>
+                                  <button
+                                    className="btn btn-outline-danger border-0"
+                                    onClick={() => handleDelete(blog._id)}
+                                    title="Delete Blog"
+                                    style={{ borderRadius: "0 8px 8px 0" }}
+                                  >
+                                    <i className="bi bi-trash"></i>
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -284,8 +330,9 @@ const Dashboard = () => {
                 {blogs.map((blog) => (
                   <div
                     key={blog._id}
-                    className="card border-0 shadow-sm mb-3"
-                    style={{ borderRadius: "16px" }}
+                    className="card border-0 shadow-sm mb-3 blog-card-hover"
+                    style={{ borderRadius: "16px", cursor: "pointer" }}
+                    onClick={() => navigate(`/blog/${blog._id}`)}
                   >
                     <div className="card-body p-3">
                       <div className="d-flex align-items-start mb-3">
@@ -303,38 +350,52 @@ const Dashboard = () => {
                           <h6 className="mb-1 fw-semibold text-dark">
                             {blog.title}
                           </h6>
-                          <small className="text-muted">
-                            <i className="bi bi-calendar3 me-1"></i>
-                            {new Date(blog.createdAt).toLocaleDateString()}
-                          </small>
+                          <div className="d-flex align-items-center gap-2">
+                            <small className="text-muted">
+                              <i className="bi bi-person me-1"></i>
+                              {blog.author?.email?.split("@")[0]}
+                            </small>
+                            <small className="text-muted">
+                              <i className="bi bi-calendar3 me-1"></i>
+                              {new Date(blog.createdAt).toLocaleDateString()}
+                            </small>
+                          </div>
                         </div>
                       </div>
                       <p className="text-muted mb-3 small">
                         {blog.description.substring(0, 100)}...
                       </p>
-                      <div className="d-flex gap-2">
+                      <div
+                        className="d-flex gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Link
                           to={`/blog/${blog._id}`}
-                          className="btn btn-outline-secondary btn-sm flex-fill"
+                          className={`btn btn-outline-secondary btn-sm flex-fill ${user?._id !== blog.author?._id ? "w-100" : ""
+                            }`}
                         >
                           <i className="bi bi-eye me-1"></i>
                           View
                         </Link>
-                        <button
-                          className="btn btn-sm flex-fill text-white"
-                          onClick={() => handleEdit(blog)}
-                          style={{ backgroundColor: "#fbbf24" }}
-                        >
-                          <i className="bi bi-pencil me-1"></i>
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-outline-danger btn-sm flex-fill"
-                          onClick={() => handleDelete(blog._id)}
-                        >
-                          <i className="bi bi-trash me-1"></i>
-                          Delete
-                        </button>
+                        {user?._id === blog.author?._id && (
+                          <>
+                            <button
+                              className="btn btn-sm flex-fill text-white"
+                              onClick={() => handleEdit(blog)}
+                              style={{ backgroundColor: "#fbbf24" }}
+                            >
+                              <i className="bi bi-pencil me-1"></i>
+                              Edit
+                            </button>
+                            <button
+                              className="btn btn-outline-danger btn-sm flex-fill"
+                              onClick={() => handleDelete(blog._id)}
+                            >
+                              <i className="bi bi-trash me-1"></i>
+                              Delete
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -344,80 +405,109 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Compact Profile Section */}
+        {/* Sidebar Section */}
         <div className="col-lg-3 order-1 order-lg-2">
           <div
             className="card border-0 shadow-sm position-sticky"
             style={{ top: "20px", borderRadius: "16px" }}
           >
             <div className="card-body p-3 text-center">
-              <div className="mb-3">
-                {user.profileImage ? (
-                  <img
-                    src={user.profileImage || "/placeholder.svg"}
-                    alt="Profile"
-                    className="rounded-circle border-3"
+              {user ? (
+                <>
+                  <div className="mb-3">
+                    {user.profileImage ? (
+                      <img
+                        src={user.profileImage || "/placeholder.svg"}
+                        alt="Profile"
+                        className="rounded-circle border-3"
+                        style={{
+                          width: "80px",
+                          height: "80px",
+                          objectFit: "cover",
+                          border: "3px solid #6366f1",
+                        }}
+                      />
+                    ) : (
+                      <div
+                        className="rounded-circle d-flex align-items-center justify-content-center mx-auto border-3"
+                        style={{
+                          width: "80px",
+                          height: "80px",
+                          backgroundColor: "#f8fafc",
+                          border: "3px solid #6366f1",
+                        }}
+                      >
+                        <i
+                          className="bi bi-person-fill fs-2"
+                          style={{ color: "#6366f1" }}
+                        ></i>
+                      </div>
+                    )}
+                  </div>
+
+                  <h6 className="fw-bold text-dark mb-1">My Profile</h6>
+                  <p className="text-muted small mb-3">{user.email}</p>
+
+                  <div className="row text-center">
+                    <div className="col-6">
+                      <div
+                        className="p-2 rounded"
+                        style={{ backgroundColor: "#f8fafc" }}
+                      >
+                        <div className="fw-bold" style={{ color: "#6366f1" }}>
+                          {
+                            blogs.filter((b) => b.author?._id === user?._id)
+                              .length
+                          }
+                        </div>
+                        <small className="text-muted">My Blogs</small>
+                      </div>
+                    </div>
+                    <div className="col-6">
+                      <div
+                        className="p-2 rounded"
+                        style={{ backgroundColor: "#f8fafc" }}
+                      >
+                        <div className="fw-bold" style={{ color: "#6366f1" }}>
+                          {blogs.length}
+                        </div>
+                        <small className="text-muted">Total</small>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="py-4">
+                  <div
+                    className="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3"
                     style={{
                       width: "80px",
                       height: "80px",
-                      objectFit: "cover",
-                      border: "3px solid #6366f1",
+                      backgroundColor: "#f1f5f9",
                     }}
-                  />
-                ) : (
-                  <div
-                    className="rounded-circle d-flex align-items-center justify-content-center mx-auto border-3"
+                  >
+                    <i className="bi bi-person-plus-fill fs-2 text-muted"></i>
+                  </div>
+                  <h6 className="fw-bold text-dark mb-2">Welcome Guest!</h6>
+                  <p className="text-muted small mb-4">
+                    Sign in to share your stories and join the conversation.
+                  </p>
+                  <Link
+                    to="/login"
+                    className="btn btn-sm text-white px-4 fw-semibold"
                     style={{
-                      width: "80px",
-                      height: "80px",
-                      backgroundColor: "#f8fafc",
-                      border: "3px solid #6366f1",
+                      backgroundColor: "#6366f1",
+                      borderRadius: "10px",
                     }}
                   >
-                    <i
-                      className="bi bi-person-fill fs-2"
-                      style={{ color: "#6366f1" }}
-                    ></i>
-                  </div>
-                )}
-              </div>
-
-              <h6 className="fw-bold text-dark mb-1">Profile</h6>
-              <p className="text-muted small mb-3">{user.email}</p>
-
-              <div className="row text-center">
-                <div className="col-6">
-                  <div
-                    className="p-2 rounded"
-                    style={{ backgroundColor: "#f8fafc" }}
-                  >
-                    <div className="fw-bold" style={{ color: "#6366f1" }}>
-                      {blogs.length}
-                    </div>
-                    <small className="text-muted">Blogs</small>
-                  </div>
+                    Login Now
+                  </Link>
                 </div>
-                <div className="col-6">
-                  <div
-                    className="p-2 rounded"
-                    style={{ backgroundColor: "#f8fafc" }}
-                  >
-                    <div className="fw-bold" style={{ color: "#6366f1" }}>
-                      {blogs.reduce(
-                        (total, blog) =>
-                          total + blog.description.split(" ").length,
-                        0
-                      )}
-                    </div>
-                    <small className="text-muted">Words</small>
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
       </div>
-
       {showForm && <BlogForm blog={editingBlog} onClose={handleFormClose} />}
     </div>
   );

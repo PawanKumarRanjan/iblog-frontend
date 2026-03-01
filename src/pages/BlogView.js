@@ -4,16 +4,40 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
+import CommentSection from "../components/CommentSection";
 
 const BlogView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
     fetchBlog();
+    fetchCurrentUser();
   }, [id]);
+
+  const fetchCurrentUser = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (token) {
+        const response = await axios.get(
+          `${process.env.REACT_APP_API_URL}/auth/profile`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+        setCurrentUser(response.data);
+        setIsAuthenticated(true);
+      }
+    } catch (error) {
+      setIsAuthenticated(false);
+    }
+  };
 
   const fetchBlog = async () => {
     try {
@@ -205,6 +229,14 @@ const BlogView = () => {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="p-4 p-md-5">
+              <CommentSection
+                blogId={id}
+                currentUserId={currentUser?._id}
+                isAuthenticated={isAuthenticated}
+              />
             </div>
           </article>
         </div>

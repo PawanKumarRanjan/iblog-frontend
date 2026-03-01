@@ -18,22 +18,8 @@ function App() {
           <Routes>
             <Route path="/signup" element={<SignUp />} />
             <Route path="/login" element={<Login />} />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/blog/:id"
-              element={
-                <ProtectedRoute>
-                  <BlogView />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/blog/:id" element={<BlogView />} />
           </Routes>
           <ToastContainer position="top-right" autoClose={3000} />
         </div>
